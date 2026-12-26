@@ -13,7 +13,8 @@ type CommunityProps = {
 };
 
 export function Community({ stats, listings }: CommunityProps) {
-  const members = stats?.members ?? 0;
+  // Total registered accounts = users + sellers + admins.
+  const totalCommunity = stats?.totalCommunity ?? stats?.totalUsers ?? stats?.members ?? 0;
   const admins = stats?.totalAdmins ?? 0;
   const sellers = stats?.totalSellers ?? 0;
 
@@ -24,8 +25,8 @@ export function Community({ stats, listings }: CommunityProps) {
     {
       icon: Users,
       label: "Total Users",
-      value: members,
-      note: "Community members",
+      value: totalCommunity,
+      note: "Users + sellers + admins",
       color: "bg-teal-50 text-[#0F766E] ring-teal-100",
       valueColor: "text-[#0F766E]",
     },

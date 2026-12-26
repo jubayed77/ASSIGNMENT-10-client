@@ -7,27 +7,24 @@
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { ArrowRight, ShieldCheck, Star, BadgeCheck, Users, PackageSearch } from "lucide-react";
+import { ArrowRight, ShieldCheck, BadgeCheck, PackageSearch } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CommunityStatsBar } from "@/components/sections/community-stats-bar";
 import { Listing } from "@/lib/types";
-import type { HomeStats } from "@/lib/api";
+import type { CommunityMember, HomeStats } from "@/lib/api";
 
 type HeroProps = {
   listings: Listing[];
   stats: HomeStats | null;
+  recentMembers?: CommunityMember[];
 };
 
-export function Hero({ listings, stats }: HeroProps) {
+export function Hero({ listings, stats, recentMembers = [] }: HeroProps) {
   // Real listing images for the collage (up to 4).
   const collage = listings.filter((l) => l.imageUrl).slice(0, 4);
   // Real deal card: first listing with a price.
   const deal = listings.find((l) => l.price > 0) ?? listings[0] ?? null;
-
-  const members = stats?.members ?? 0;
   const sellers = stats?.totalSellers ?? 0;
-  const totalListings = stats?.totalListings ?? 0;
-  const averageRating = stats?.averageRating ?? 0;
-  const totalReviews = stats?.totalReviews ?? 0;
 
   return (
     <section className="relative overflow-hidden bg-[#F8FAFC]">
@@ -84,41 +81,12 @@ export function Hero({ listings, stats }: HeroProps) {
             </Button>
           </div>
 
-          {/* Real stats from /home/summary */}
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-600">
-            <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-teal-100 text-[#0F766E]">
-                <Users className="h-4 w-4" />
-              </span>
-              <span className="font-medium text-slate-700">
-                {members.toLocaleString("en-BD")}+ community members
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-amber-100 text-[#B45309]">
-                <PackageSearch className="h-4 w-4" />
-              </span>
-              <span className="font-medium text-slate-700">
-                {totalListings.toLocaleString("en-BD")} live listings
-              </span>
-            </div>
-            {totalReviews > 0 && (
-              <div className="flex items-center gap-1.5">
-                <div className="flex text-[#F59E0B]">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star
-                      key={i}
-                      className={`h-4 w-4 ${i < Math.round(averageRating) ? "fill-current" : "opacity-40"}`}
-                    />
-                  ))}
-                </div>
-                <span className="font-medium text-slate-700">{averageRating}/5 trusted</span>
-              </div>
-            )}
-            {sellers > 0 && (
-              <span className="font-medium text-slate-700">{sellers.toLocaleString("en-BD")} verified sellers</span>
-            )}
-          </div>
+          {/* Real stats from /home/summary (total = users + sellers + admins) */}
+          <CommunityStatsBar
+            stats={stats}
+            recentMembers={recentMembers}
+            className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-600"
+          />
         </motion.div>
 
         <motion.div

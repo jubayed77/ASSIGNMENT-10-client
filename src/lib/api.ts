@@ -300,16 +300,26 @@ export type HomeStats = {
   totalListings: number;
   totalSellers: number;
   totalAdmins: number;
+  totalUsers: number;
+  totalCommunity: number;
   totalOrders: number;
   members: number;
   averageRating: number;
   totalReviews: number;
 };
 
+export type CommunityMember = {
+  id: string;
+  name: string;
+  photoURL: string;
+  role: string;
+};
+
 export type HomeSummary = {
   featuredListings: Listing[];
   popularCategories: Category[];
   stats: HomeStats;
+  recentMembers: CommunityMember[];
 };
 
 /** GET /home/summary — real server data for the homepage sections. */
@@ -329,6 +339,15 @@ export async function fetchHomeSummary(): Promise<HomeSummary> {
     : [];
   const s = (data.stats ?? {}) as Record<string, unknown>;
 
+  const recentMembers = Array.isArray(data.recentMembers)
+    ? (data.recentMembers as Array<Record<string, unknown>>).map((m) => ({
+        id: String(m.id ?? m._id ?? ""),
+        name: String(m.name ?? "User"),
+        photoURL: String(m.photoURL ?? ""),
+        role: String(m.role ?? "user"),
+      }))
+    : [];
+
   return {
     featuredListings: listings,
     popularCategories: categories,
@@ -336,11 +355,14 @@ export async function fetchHomeSummary(): Promise<HomeSummary> {
       totalListings: asNumber(s.totalListings),
       totalSellers: asNumber(s.totalSellers),
       totalAdmins: asNumber(s.totalAdmins),
+      totalUsers: asNumber(s.totalUsers),
+      totalCommunity: asNumber(s.totalCommunity),
       totalOrders: asNumber(s.totalOrders),
       members: asNumber(s.members),
       averageRating: asNumber(s.averageRating),
       totalReviews: asNumber(s.totalReviews),
     },
+    recentMembers,
   };
 }
 

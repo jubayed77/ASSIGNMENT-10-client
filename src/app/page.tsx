@@ -21,7 +21,7 @@ export default async function HomePage() {
 
   return (
     <main>
-      <Hero listings={listings} stats={home?.stats ?? null} />
+      <Hero listings={listings} stats={home?.stats ?? null} recentMembers={home?.recentMembers ?? []} />
       <Community stats={home?.stats ?? null} listings={listings} />
       <FeaturedListings listings={listings.slice(0, 8)} />
       <Categories categories={categories} />

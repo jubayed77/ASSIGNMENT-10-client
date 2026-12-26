@@ -1,13 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, Search, MapPin, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { ListingCard, ListingCardSkeleton } from "@/components/listing-card";
 import { fetchCategories, fetchListings } from "@/lib/api";
 import { Category, Condition, Listing } from "@/lib/types";
@@ -18,18 +31,26 @@ const SORT_OPTIONS = [
   { value: "newest", label: "Newest" },
   { value: "price_asc", label: "Price: Low to High" },
   { value: "price_desc", label: "Price: High to Low" },
-  { value: "popular", label: "Popular" },
 ] as const;
 const PAGE_SIZE = 8;
+const MIN_PRICE = 0;
+const MAX_PRICE = 100000;
+
+function parseNumber(value: string | null, fallback: number) {
+  if (value === null || value === "") return fallback;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
 
 type FilterPanelProps = {
   categories: Category[];
-  selectedCategory: string;
-  onCategoryChange: (id: string) => void;
+  selectedCategories: string[];
+  onToggleCategory: (id: string) => void;
+  onClearCategories: () => void;
   selectedConditions: Condition[];
   onToggleCondition: (c: Condition) => void;
-  priceRange: number[];
-  onPriceChange: (v: number[]) => void;
+  priceRange: [number, number];
+  onPriceRangeChange: (v: [number, number]) => void;
   location: string;
   onLocationChange: (v: string) => void;
   onClear: () => void;
@@ -38,17 +59,30 @@ type FilterPanelProps = {
 
 function FilterPanel({
   categories,
-  selectedCategory,
-  onCategoryChange,
+  selectedCategories,
+  onToggleCategory,
+  onClearCategories,
   selectedConditions,
   onToggleCondition,
   priceRange,
-  onPriceChange,
+  onPriceRangeChange,
   location,
   onLocationChange,
   onClear,
   hasActiveFilters,
 }: FilterPanelProps) {
+  const [minPrice, maxPrice] = priceRange;
+
+  const handleMinInput = (raw: string) => {
+    const nextMin = Math.min(Math.max(MIN_PRICE, parseNumber(raw, MIN_PRICE)), maxPrice);
+    onPriceRangeChange([nextMin, maxPrice]);
+  };
+
+  const handleMaxInput = (raw: string) => {
+    const nextMax = Math.max(Math.min(MAX_PRICE, parseNumber(raw, MAX_PRICE)), minPrice);
+    onPriceRangeChange([minPrice, nextMax]);
+  };
+
   return (
     <div className="space-y-7">
       <div className="flex items-center justify-between">
@@ -64,14 +98,17 @@ function FilterPanel({
         <h3 className="text-sm font-semibold text-[#0F172A]">Category</h3>
         <div className="mt-3 space-y-2.5">
           <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-600">
-            <Checkbox checked={selectedCategory === ""} onCheckedChange={() => onCategoryChange("")} />
+            <Checkbox
+              checked={selectedCategories.length === 0}
+              onCheckedChange={() => onClearCategories()}
+            />
             All categories
           </label>
           {categories.map((c) => (
             <label key={c.id} className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-600">
               <Checkbox
-                checked={selectedCategory === c.id}
-                onCheckedChange={() => onCategoryChange(selectedCategory === c.id ? "" : c.id)}
+                checked={selectedCategories.includes(c.id)}
+                onCheckedChange={() => onToggleCategory(c.id)}
               />
               {c.name}
             </label>
@@ -82,20 +119,41 @@ function FilterPanel({
       <div className="border-t border-slate-100 pt-6">
         <h3 className="text-sm font-semibold text-[#0F172A]">Price range (৳)</h3>
         <Slider
-          min={0}
-          max={100000}
+          min={MIN_PRICE}
+          max={MAX_PRICE}
           step={500}
           value={priceRange}
-          onValueChange={(v) => onPriceChange(Array.isArray(v) ? [...v] : [Number(v), Number(v)])}
+          onValueChange={(v) => {
+            const arr = Array.isArray(v) ? v : [Number(v), Number(v)];
+            onPriceRangeChange([Number(arr[0] ?? MIN_PRICE), Number(arr[1] ?? MAX_PRICE)]);
+          }}
           className="mt-5"
         />
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700">
-            ৳{priceRange[0].toLocaleString()}
+        <div className="mt-3 flex items-center gap-3">
+          <div className="relative flex-1">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">৳</span>
+            <Input
+              type="number"
+              min={MIN_PRICE}
+              max={maxPrice}
+              value={minPrice}
+              onChange={(e) => handleMinInput(e.target.value)}
+              className="h-9 pl-7 text-xs"
+              aria-label="Minimum price"
+            />
           </div>
           <span className="text-xs text-slate-400">to</span>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700">
-            ৳{priceRange[1].toLocaleString()}
+          <div className="relative flex-1">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">৳</span>
+            <Input
+              type="number"
+              min={minPrice}
+              max={MAX_PRICE}
+              value={maxPrice}
+              onChange={(e) => handleMaxInput(e.target.value)}
+              className="h-9 pl-7 text-xs"
+              aria-label="Maximum price"
+            />
           </div>
         </div>
       </div>
@@ -105,7 +163,10 @@ function FilterPanel({
         <div className="mt-3 space-y-2.5">
           {CONDITIONS.map((c) => (
             <label key={c} className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-600">
-              <Checkbox checked={selectedConditions.includes(c)} onCheckedChange={() => onToggleCondition(c)} />
+              <Checkbox
+                checked={selectedConditions.includes(c)}
+                onCheckedChange={() => onToggleCondition(c)}
+              />
               {c}
             </label>
           ))}
@@ -115,7 +176,12 @@ function FilterPanel({
       <div className="border-t border-slate-100 pt-6">
         <h3 className="text-sm font-semibold text-[#0F172A]">Location</h3>
         <div className="mt-3">
-          <Select value={location} onValueChange={(v) => { if (typeof v === "string") onLocationChange(v); }}>
+          <Select
+            value={location}
+            onValueChange={(v) => {
+              if (typeof v === "string") onLocationChange(v);
+            }}
+          >
             <SelectTrigger className="w-full">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-slate-400" />
@@ -136,34 +202,73 @@ function FilterPanel({
   );
 }
 
-export default function BrowsePage() {
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("newest");
+function BrowsePageContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  const [sort, setSort] = useState(() => searchParams.get("sort") ?? "newest");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(() => {
+    const raw = searchParams.get("categories");
+    return raw ? raw.split(",").filter(Boolean) : [];
+  });
+  const [selectedConditions, setSelectedConditions] = useState<Condition[]>(() => {
+    const raw = searchParams.get("conditions");
+    if (!raw) return [];
+    const allowed = new Set<string>(CONDITIONS);
+    return raw.split(",").filter((c): c is Condition => allowed.has(c));
+  });
+  const [priceRange, setPriceRange] = useState<[number, number]>(() => [
+    Math.max(MIN_PRICE, parseNumber(searchParams.get("minPrice"), MIN_PRICE)),
+    Math.min(MAX_PRICE, parseNumber(searchParams.get("maxPrice"), MAX_PRICE)),
+  ]);
+  const [location, setLocation] = useState(() => searchParams.get("location") ?? "All locations");
   const [page, setPage] = useState(1);
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [selectedConditions, setSelectedConditions] = useState<Condition[]>([]);
-  const [priceRange, setPriceRange] = useState([0, 100000]);
-  const [location, setLocation] = useState("All locations");
+
   const [listings, setListings] = useState<Listing[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Sync filters to URL (shareable / back-button friendly)
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (sort !== "newest") params.set("sort", sort);
+    if (selectedCategories.length > 0) params.set("categories", selectedCategories.join(","));
+    if (selectedConditions.length > 0) params.set("conditions", selectedConditions.join(","));
+    if (priceRange[0] !== MIN_PRICE) params.set("minPrice", String(priceRange[0]));
+    if (priceRange[1] !== MAX_PRICE) params.set("maxPrice", String(priceRange[1]));
+    if (location !== "All locations") params.set("location", location);
+
+    const next = params.toString();
+    const current = typeof window !== "undefined" ? window.location.search.replace(/^\?/, "") : "";
+    if (next !== current) {
+      router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
+    }
+  }, [query, sort, selectedCategories, selectedConditions, priceRange, location, pathname, router]);
+
   const hasActiveFilters =
-    selectedCategory !== "" ||
+    selectedCategories.length > 0 ||
     selectedConditions.length > 0 ||
-    priceRange[0] !== 0 ||
-    priceRange[1] !== 100000 ||
+    priceRange[0] !== MIN_PRICE ||
+    priceRange[1] !== MAX_PRICE ||
     location !== "All locations" ||
     query.trim() !== "";
 
   const clearFilters = () => {
     setQuery("");
-    setSelectedCategory("");
+    setSelectedCategories([]);
     setSelectedConditions([]);
-    setPriceRange([0, 100000]);
+    setPriceRange([MIN_PRICE, MAX_PRICE]);
     setLocation("All locations");
     setPage(1);
+  };
+
+  const toggleCategory = (id: string) => {
+    setPage(1);
+    setSelectedCategories((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   const toggleCondition = (c: Condition) => {
@@ -182,19 +287,13 @@ export default function BrowsePage() {
           fetchCategories(),
         ]);
         if (cancelled) return;
-
-        if (listingsRes.status === "fulfilled") {
-          setListings(listingsRes.value.items);
-        } else {
+        if (listingsRes.status === "fulfilled") setListings(listingsRes.value.items);
+        else {
           setListings([]);
           setError("Couldn't load listings from the server.");
         }
-
-        if (categoriesRes.status === "fulfilled") {
-          setCategories(categoriesRes.value);
-        } else {
-          setCategories([]);
-        }
+        if (categoriesRes.status === "fulfilled") setCategories(categoriesRes.value);
+        else setCategories([]);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -205,9 +304,14 @@ export default function BrowsePage() {
     };
   }, [sort]);
 
+  // Dynamic filtering: AND across filter types, OR within multi-select groups
   const filtered = useMemo(() => {
     const q = query.toLowerCase().trim();
-    const selectedCategoryName = categories.find((c) => c.id === selectedCategory)?.name;
+    const selectedCategoryNames = new Set(
+      categories.filter((c) => selectedCategories.includes(c.id)).map((c) => c.name.toLowerCase())
+    );
+    const selectedCategoryIds = new Set(selectedCategories);
+
     return listings.filter((l) => {
       const matchesQuery =
         !q ||
@@ -215,15 +319,19 @@ export default function BrowsePage() {
         l.description.toLowerCase().includes(q) ||
         l.location.toLowerCase().includes(q) ||
         l.category.toLowerCase().includes(q);
+
       const matchesPrice = l.price >= priceRange[0] && l.price <= priceRange[1];
-      const matchesCondition = selectedConditions.length === 0 || selectedConditions.includes(l.condition);
+      const matchesCondition = selectedConditions.length === 0 || selectedConditions.includes(l.condition); // OR
       const matchesCategory =
-        !selectedCategory || l.category === selectedCategoryName || l.category === selectedCategory;
+        selectedCategories.length === 0 ||
+        selectedCategoryIds.has(l.category) ||
+        selectedCategoryNames.has(l.category.toLowerCase()); // OR
       const matchesLocation =
         location === "All locations" || l.location.toLowerCase().includes(location.toLowerCase());
-      return matchesQuery && matchesPrice && matchesCondition && matchesCategory && matchesLocation;
+
+      return matchesQuery && matchesPrice && matchesCondition && matchesCategory && matchesLocation; // AND
     });
-  }, [listings, query, priceRange, selectedConditions, selectedCategory, categories, location]);
+  }, [listings, query, priceRange, selectedConditions, selectedCategories, categories, location]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -235,15 +343,16 @@ export default function BrowsePage() {
 
   const filterPanelProps: FilterPanelProps = {
     categories,
-    selectedCategory,
-    onCategoryChange: (id) => {
+    selectedCategories,
+    onToggleCategory: toggleCategory,
+    onClearCategories: () => {
       setPage(1);
-      setSelectedCategory(id);
+      setSelectedCategories([]);
     },
     selectedConditions,
     onToggleCondition: toggleCondition,
     priceRange,
-    onPriceChange: (v) => {
+    onPriceRangeChange: (v) => {
       setPage(1);
       setPriceRange(v);
     },
@@ -304,15 +413,21 @@ export default function BrowsePage() {
               <div className="flex items-center gap-3">
                 <Select
                   value={sort}
-                  items={SORT_OPTIONS}
-                  onValueChange={(v) => { if (typeof v === "string") { setSort(v); setPage(1); } }}
+                  onValueChange={(v) => {
+                    if (typeof v === "string") {
+                      setSort(v);
+                      setPage(1);
+                    }
+                  }}
                 >
                   <SelectTrigger className="h-11 w-full sm:w-48">
                     <SelectValue placeholder="Sort by" />
                   </SelectTrigger>
                   <SelectContent>
                     {SORT_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -338,7 +453,9 @@ export default function BrowsePage() {
 
             <div className="mt-4 flex items-center justify-between gap-3">
               <p className="text-sm text-slate-500">
-                {loading ? "Loading listings..." : (
+                {loading ? (
+                  "Loading listings..."
+                ) : (
                   <>
                     <span className="font-semibold text-[#0F172A]">{filtered.length}</span>{" "}
                     {filtered.length === 1 ? "result" : "results"}
@@ -402,13 +519,7 @@ export default function BrowsePage() {
                     {i + 1}
                   </Button>
                 ))}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page === totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="rounded-lg"
-                >
+                <Button variant="outline" size="sm" disabled={page === totalPages} onClick={() => setPage((p) => p + 1)} className="rounded-lg">
                   Next
                 </Button>
               </div>
@@ -417,5 +528,26 @@ export default function BrowsePage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function BrowsePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="bg-[#F8FAFC]">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+            <div className="h-8 w-48 animate-pulse rounded bg-slate-200" />
+            <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <ListingCardSkeleton key={i} />
+              ))}
+            </div>
+          </div>
+        </main>
+      }
+    >
+      <BrowsePageContent />
+    </Suspense>
   );
 }
