@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Heart, ImageOff } from "lucide-react";
@@ -42,6 +42,15 @@ export function ImageGallery({
   const [broken, setBroken] = useState<Record<number, boolean>>({});
   const touchStartX = useRef<number | null>(null);
 
+  // Reset state when the image list changes (React-recommended render-time adjustment).
+  const imagesKey = safeImages.join("\n");
+  const [prevImagesKey, setPrevImagesKey] = useState(imagesKey);
+  if (prevImagesKey !== imagesKey) {
+    setPrevImagesKey(imagesKey);
+    setBroken({});
+    setIndex(0);
+  }
+
   const clampIndex = useCallback(
     (next: number) => {
       const len = safeImages.length;
@@ -76,12 +85,6 @@ export function ImageGallery({
     }
     touchStartX.current = null;
   };
-
-  // Reset broken state when images change.
-  useEffect(() => {
-    setBroken({});
-    setIndex(0);
-  }, [safeImages]);
 
   const currentSrc = broken[index] ? null : safeImages[index];
   const isSold = status === "sold";

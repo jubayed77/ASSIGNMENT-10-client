@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Heart, MapPin, ArrowUpRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Listing, CONDITION_STYLES } from "@/lib/types";
 import { cn } from "@/lib/utils";
 

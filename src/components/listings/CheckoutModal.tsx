@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import { Loader2, Lock, MapPin } from "lucide-react";
 import { toast } from "sonner";
@@ -39,14 +39,6 @@ export function CheckoutModal({ open, onOpenChange, listing }: Props) {
   const [shippingAddress, setShippingAddress] = useState("");
   const [touched, setTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  // Reset form when modal opens for a different listing / fresh open.
-  useEffect(() => {
-    if (open) {
-      setTouched(false);
-      setSubmitting(false);
-    }
-  }, [open, listing.id]);
 
   const trimmed = shippingAddress.trim();
   const addressError = useMemo(() => {
@@ -87,8 +79,17 @@ export function CheckoutModal({ open, onOpenChange, listing }: Props) {
     }
   };
 
+  const handleOpenChange = (next: boolean) => {
+    if (submitting) return;
+    if (next) {
+      setTouched(false);
+      setSubmitting(false);
+    }
+    onOpenChange(next);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!submitting) onOpenChange(next); }}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-lg rounded-[12px] border-slate-200 p-0 sm:p-0">
         <DialogHeader className="border-b border-slate-100 px-5 py-4 sm:px-6">
           <DialogTitle className="font-heading text-xl font-semibold text-[#0F172A]">Confirm your order</DialogTitle>

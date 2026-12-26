@@ -23,18 +23,46 @@ export type AuthResponse = {
   data: { token: string; user: AuthUser };
 };
 
+function getCookieValue(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const row = document.cookie.split("; ").find((r) => r.startsWith(`${name}=`));
+  if (!row) return null;
+  const value = row.slice(name.length + 1);
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/** Write the proxy-visible cookies from the current auth state. */
+export function syncAuthCookies(token: string, user: AuthUser) {
+  if (typeof document === "undefined") return;
+  // Non-httpOnly cookie so the Next proxy can do presence checks.
+  document.cookie = `bechedaw_token=${encodeURIComponent(token)}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax`;
+  document.cookie = `bechedaw_role=${encodeURIComponent(user.role)}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax`;
+  document.cookie = `bechedaw_seller_status=${encodeURIComponent(user.sellerStatus ?? "")}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax`;
+}
+
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem("bechedaw_token");
+  const local = localStorage.getItem("bechedaw_token");
+  if (local) return local;
+  // Self-heal: cookie still valid but localStorage missing (e.g. cleared site
+  // data). Without this, the proxy lets the client into /dashboard while the
+  // client bounces back to /login — an infinite redirect loop.
+  const cookie = getCookieValue("bechedaw_token");
+  if (cookie) {
+    localStorage.setItem("bechedaw_token", cookie);
+    return cookie;
+  }
+  return null;
 }
 
 export function storeAuth(token: string, user: AuthUser) {
   localStorage.setItem("bechedaw_token", token);
   localStorage.setItem("bechedaw_user", JSON.stringify(user));
-  // Non-httpOnly cookie so Next middleware can do presence checks.
-  document.cookie = `bechedaw_token=${encodeURIComponent(token)}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax`;
-  document.cookie = `bechedaw_role=${encodeURIComponent(user.role)}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax`;
-  document.cookie = `bechedaw_seller_status=${encodeURIComponent(user.sellerStatus ?? "")}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax`;
+  syncAuthCookies(token, user);
 }
 
 export function clearAuth() {
@@ -262,6 +290,62 @@ export async function fetchCategories(): Promise<Category[]> {
   const data = json?.data;
   const items = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : [];
   return items.map(normalizeCategory);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Public categories (with listing counts) + public site stats                 */
+/* -------------------------------------------------------------------------- */
+
+export type PublicCategory = {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  image: string;
+  listingCount: number;
+};
+
+export async function fetchPublicCategories(): Promise<PublicCategory[]> {
+  const res = await fetch(`${API_BASE}/categories/public`, { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch categories (${res.status})`);
+  }
+  const json = await res.json();
+  const data = json?.data;
+  const items: unknown[] = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : [];
+  return items.map((raw) => {
+    const item = (raw ?? {}) as Record<string, unknown>;
+    return {
+      id: asString(item._id ?? item.id),
+      name: asString(item.name, "Category"),
+      description: asString(item.description),
+      icon: asString(item.icon, "Smartphone"),
+      image: asString(item.image),
+      listingCount: asNumber(item.listingCount),
+    };
+  });
+}
+
+export type PublicStats = {
+  listings: number;
+  sellers: number;
+  members: number;
+  categories: number;
+};
+
+export async function fetchPublicStats(): Promise<PublicStats> {
+  const res = await fetch(`${API_BASE}/analytics/public`, { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch stats (${res.status})`);
+  }
+  const json = await res.json();
+  const d = (json?.data ?? {}) as Record<string, unknown>;
+  return {
+    listings: asNumber(d.listings),
+    sellers: asNumber(d.sellers),
+    members: asNumber(d.members),
+    categories: asNumber(d.categories),
+  };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -512,4 +596,145 @@ export async function createCheckoutSession(orderId: string): Promise<CheckoutSe
     orderId: asString((d as CheckoutSessionResponse).orderId) || undefined,
     amount: typeof (d as CheckoutSessionResponse).amount === "number" ? (d as CheckoutSessionResponse).amount : undefined,
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* User dashboard (GET /analytics/user/me, /orders/me, /payments/me)          */
+/* -------------------------------------------------------------------------- */
+
+export type UserAnalytics = {
+  totalOrders: number;
+  totalSpent: number;
+  wishlistCount: number;
+};
+
+export type MyOrder = {
+  id: string;
+  amount: number;
+  status: string;
+  paymentStatus: string;
+  shippingAddress: string;
+  createdAt: string;
+  listing: { id: string; title: string; images?: string[]; price?: number } | null;
+};
+
+export type MyPayment = {
+  id: string;
+  orderId: string;
+  transactionId: string;
+  amount: number;
+  method: string;
+  status: string;
+  createdAt: string;
+};
+
+export async function fetchUserAnalytics(): Promise<UserAnalytics> {
+  const json = await apiFetch<{ success: boolean; data: Partial<UserAnalytics> }>("/analytics/user/me", { method: "GET" });
+  const d = json?.data ?? {};
+  return {
+    totalOrders: asNumber(d.totalOrders),
+    totalSpent: asNumber(d.totalSpent),
+    wishlistCount: asNumber(d.wishlistCount),
+  };
+}
+
+function normalizeMyOrder(raw: Record<string, unknown>): MyOrder {
+  const listing = (raw.listing ?? null) as Record<string, unknown> | null;
+  const images = listing && Array.isArray(listing.images) ? (listing.images as string[]) : undefined;
+  return {
+    id: asString(raw._id ?? raw.id),
+    amount: asNumber(raw.amount),
+    status: asString(raw.status, "pending"),
+    paymentStatus: asString(raw.paymentStatus, "unpaid"),
+    shippingAddress: asString(raw.shippingAddress),
+    createdAt: asString(raw.createdAt),
+    listing: listing
+      ? {
+          id: asString(listing._id ?? listing.id),
+          title: asString(listing.title, "Untitled listing"),
+          images,
+          price: typeof listing.price === "number" ? listing.price : undefined,
+        }
+      : null,
+  };
+}
+
+export async function fetchMyOrders(): Promise<MyOrder[]> {
+  const json = await apiFetch<{ success: boolean; data: unknown }>("/orders/me", { method: "GET" });
+  const data = json?.data;
+  const items = Array.isArray(data) ? data : [];
+  return items.map((item) => normalizeMyOrder(item as Record<string, unknown>));
+}
+
+function normalizeMyPayment(raw: Record<string, unknown>): MyPayment {
+  return {
+    id: asString(raw._id ?? raw.id),
+    orderId: asString((raw.orderId as string) ?? ""),
+    transactionId: asString(raw.transactionId, "—"),
+    amount: asNumber(raw.amount),
+    method: asString(raw.method, "card"),
+    status: asString(raw.status, "pending"),
+    createdAt: asString(raw.createdAt),
+  };
+}
+
+export async function fetchMyPayments(): Promise<MyPayment[]> {
+  const json = await apiFetch<{ success: boolean; data: unknown }>("/payments/me", { method: "GET" });
+  const data = json?.data;
+  const items = Array.isArray(data) ? data : [];
+  return items.map((item) => normalizeMyPayment(item as Record<string, unknown>));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Order detail + mock gateway payment (payment/mock, /success, /cancel)       */
+/* -------------------------------------------------------------------------- */
+
+export type OrderDetail = MyOrder & {
+  sellerName: string;
+  buyerName: string;
+};
+
+/** GET /orders/:id — populated order (listing + buyer + seller). Auth required. */
+export async function fetchOrderById(id: string): Promise<OrderDetail> {
+  const json = await apiFetch<{ success: boolean; data: Record<string, unknown> }>(
+    `/orders/${encodeURIComponent(id)}`,
+    { method: "GET" }
+  );
+  const raw = (json?.data ?? {}) as Record<string, unknown>;
+  const seller = (raw.seller ?? null) as Record<string, unknown> | null;
+  const buyer = (raw.buyer ?? null) as Record<string, unknown> | null;
+  return {
+    ...normalizeMyOrder(raw),
+    sellerName: seller ? asString(seller.name, "Seller") : "",
+    buyerName: buyer ? asString(buyer.name, "Buyer") : "",
+  };
+}
+
+export type PaymentMethodId = "bkash" | "nagad" | "card";
+
+/**
+ * Confirms a mock-gateway payment (POST /payments/callback).
+ * The mock checkout redirect carries a one-off `secret` which must be sent as
+ * the `x-callback-secret` header — the server rejects forged callbacks.
+ * The transaction ID is generated server-side; amount is read from the DB.
+ */
+export async function confirmMockPayment(params: {
+  orderId: string;
+  secret: string;
+  method: PaymentMethodId;
+  sessionId?: string;
+}): Promise<void> {
+  await apiFetch("/payments/callback", {
+    method: "POST",
+    headers: { "x-callback-secret": params.secret },
+    body: JSON.stringify({
+      orderId: params.orderId,
+      status: "paid",
+      gatewayResponse: {
+        method: params.method,
+        sessionId: params.sessionId ?? "",
+        gateway: "mock",
+      },
+    }),
+  });
 }

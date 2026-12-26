@@ -23,6 +23,7 @@ import { PasswordInput } from "@/components/auth/PasswordInput";
 import { SubmitButton } from "@/components/auth/SubmitButton";
 import { useAuth } from "@/lib/auth-context";
 import { clearAuth, getMeApi, getStoredToken } from "@/lib/api";
+import { signInWithGoogle } from "@/lib/auth-client";
 
 const loginSchema = z.object({
   email: z.string().min(1, "Email is required").email("Enter a valid email address"),
@@ -197,7 +198,13 @@ function LoginForm() {
           type="button"
           variant="outline"
           className="h-11 w-full rounded-xl"
-          onClick={() => toast.info("Google login coming soon.")}
+          onClick={async () => {
+            try {
+              await signInWithGoogle();
+            } catch {
+              toast.error("Google sign-in is not configured.");
+            }
+          }}
         >
           <svg viewBox="0 0 24 24" className="mr-2 h-4 w-4" aria-hidden="true">
             <path fill="#4285F4" d="M21.805 10.023h-9.79v3.955h5.627c-.243 1.36-1.46 3.99-5.627 3.99-3.386 0-6.148-2.804-6.148-6.257s2.762-6.257 6.148-6.257c1.927 0 3.218.822 3.956 1.531l2.694-2.594C16.94 2.77 14.98 1.89 12.015 1.89 6.49 1.89 2.02 6.36 2.02 11.886c0 5.525 4.47 9.996 9.995 9.996 5.77 0 9.603-4.056 9.603-9.767 0-.656-.072-1.157-.158-1.656z" />

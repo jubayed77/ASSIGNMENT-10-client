@@ -39,7 +39,7 @@ function LinkedinIcon(props: React.SVGProps<SVGSVGElement>) {
 
 const QUICK_LINKS = [
   { label: "Home", href: "/" },
-  { label: "Browse Listings", href: "/browse" },
+  { label: "Browse Listings", href: "/listings" },
   { label: "Categories", href: "/#categories" },
   { label: "About Us", href: "/about" },
   { label: "Contact", href: "/contact" },

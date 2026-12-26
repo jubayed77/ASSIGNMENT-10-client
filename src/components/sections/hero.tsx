@@ -81,7 +81,7 @@ export function Hero() {
               asChild
               className="h-12 rounded-xl border-slate-300 bg-white px-6 text-base font-semibold text-[#0F172A] hover:bg-slate-50"
             >
-              <Link href="/browse">Explore Listings</Link>
+              <Link href="/listings">Explore Listings</Link>
             </Button>
           </div>
 

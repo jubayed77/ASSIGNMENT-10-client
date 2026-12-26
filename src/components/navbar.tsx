@@ -31,8 +31,8 @@ import { useAuth } from "@/lib/auth-context";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
-  { label: "Browse Listings", href: "/browse" },
-  { label: "Categories", href: "/#categories" },
+  { label: "Browse Listings", href: "/listings" },
+  { label: "Categories", href: "/categories" },
   { label: "About Us", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];
@@ -148,13 +148,25 @@ export function Navbar() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href={user.role === "seller" ? "/dashboard/seller/profile" : "/dashboard/user/profile"}>
+                  <Link
+                    href={
+                      user.role === "seller"
+                        ? "/dashboard/seller/profile"
+                        : user.role === "admin"
+                          ? "/dashboard/admin/profile"
+                          : "/dashboard/user/profile"
+                    }
+                  >
                     <UserCog className="mr-2 h-4 w-4" />
                     Profile Settings
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-rose-600 focus:text-rose-600" onSelect={() => void logout()}>
+                <DropdownMenuItem
+                  className="text-rose-600 focus:text-rose-600"
+                  // Base UI Menu.Item uses onClick (Radix-style onSelect is not supported).
+                  onClick={() => void logout()}
+                >
                   <LogOut className="mr-2 h-4 w-4" />
                   Logout
                 </DropdownMenuItem>

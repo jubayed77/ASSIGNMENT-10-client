@@ -20,6 +20,7 @@ import {
   logoutApi,
   registerApi,
   storeAuth,
+  syncAuthCookies,
 } from "@/lib/api";
 
 type LoginInput = { email: string; password: string };
@@ -89,11 +90,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Hydrate from localStorage, then validate with /auth/me.
     const storedToken = getStoredToken();
     const storedUser = getStoredUser();
+    /* eslint-disable react-hooks/set-state-in-effect -- intentional one-time hydration from localStorage (SSR-safe). */
     setToken(storedToken);
     setUser(storedUser);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // Re-write the proxy cookies before any navigation: localStorage sessions
+    // outlive the 7-day cookie, and a stale cookie (or none) makes the proxy
+    // bounce /dashboard back to /login → infinite redirect loop.
+    if (storedToken && storedUser) syncAuthCookies(storedToken, storedUser);
 
     let mounted = true;
-    (async () => {
+    void (async () => {
       if (!storedToken) {
         if (mounted) setIsLoading(false);
         return;

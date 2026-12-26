@@ -221,6 +221,7 @@ export default function ListingDetailsPage() {
   }, [id]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch intentionally triggers loading state on mount/id change.
     void load();
   }, [load]);
 
