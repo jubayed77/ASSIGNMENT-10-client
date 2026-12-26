@@ -14,6 +14,12 @@ import { Category, Condition, Listing } from "@/lib/types";
 
 const CONDITIONS: Condition[] = ["New", "Like New", "Used", "Refurbished"];
 const LOCATIONS = ["All locations", "Dhaka", "Chattogram", "Sylhet", "Rajshahi", "Khulna", "Barishal"];
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest" },
+  { value: "price_asc", label: "Price: Low to High" },
+  { value: "price_desc", label: "Price: High to Low" },
+  { value: "popular", label: "Popular" },
+] as const;
 const PAGE_SIZE = 8;
 
 type FilterPanelProps = {
@@ -296,15 +302,18 @@ export default function BrowsePage() {
               </div>
 
               <div className="flex items-center gap-3">
-                <Select value={sort} onValueChange={(v) => { if (typeof v === "string") { setSort(v); setPage(1); } }}>
+                <Select
+                  value={sort}
+                  items={SORT_OPTIONS}
+                  onValueChange={(v) => { if (typeof v === "string") { setSort(v); setPage(1); } }}
+                >
                   <SelectTrigger className="h-11 w-full sm:w-48">
                     <SelectValue placeholder="Sort by" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="newest">Newest</SelectItem>
-                    <SelectItem value="price_asc">Price: Low to High</SelectItem>
-                    <SelectItem value="price_desc">Price: High to Low</SelectItem>
-                    <SelectItem value="popular">Popular</SelectItem>
+                    {SORT_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
 

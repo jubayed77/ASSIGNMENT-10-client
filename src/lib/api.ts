@@ -293,6 +293,58 @@ export async function fetchCategories(): Promise<Category[]> {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Public homepage summary (featured listings + popular categories + stats)    */
+/* -------------------------------------------------------------------------- */
+
+export type HomeStats = {
+  totalListings: number;
+  totalSellers: number;
+  totalAdmins: number;
+  totalOrders: number;
+  members: number;
+  averageRating: number;
+  totalReviews: number;
+};
+
+export type HomeSummary = {
+  featuredListings: Listing[];
+  popularCategories: Category[];
+  stats: HomeStats;
+};
+
+/** GET /home/summary — real server data for the homepage sections. */
+export async function fetchHomeSummary(): Promise<HomeSummary> {
+  const res = await fetch(`${API_BASE}/home/summary`, { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch home summary (${res.status})`);
+  }
+  const json = await res.json();
+  const data = (json?.data ?? {}) as Record<string, unknown>;
+
+  const listings = Array.isArray(data.featuredListings)
+    ? (data.featuredListings as ApiListing[]).map(normalizeListing)
+    : [];
+  const categories = Array.isArray(data.popularCategories)
+    ? (data.popularCategories as ApiCategory[]).map(normalizeCategory)
+    : [];
+  const s = (data.stats ?? {}) as Record<string, unknown>;
+
+  return {
+    featuredListings: listings,
+    popularCategories: categories,
+    stats: {
+      totalListings: asNumber(s.totalListings),
+      totalSellers: asNumber(s.totalSellers),
+      totalAdmins: asNumber(s.totalAdmins),
+      totalOrders: asNumber(s.totalOrders),
+      members: asNumber(s.members),
+      averageRating: asNumber(s.averageRating),
+      totalReviews: asNumber(s.totalReviews),
+    },
+  };
+}
+
+/* -------------------------------------------------------------------------- */
 /* Public categories (with listing counts) + public site stats                 */
 /* -------------------------------------------------------------------------- */
 
