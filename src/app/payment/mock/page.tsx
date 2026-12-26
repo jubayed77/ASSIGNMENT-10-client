@@ -18,7 +18,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { PaymentShell } from "@/components/payment/payment-shell";
-import { ErrorState } from "@/components/shared/ErrorState";
 import { PriceTag } from "@/components/listings/PriceTag";
 
 const METHODS: { id: PaymentMethodId; name: string; hint: string; Icon: LucideIcon; tone: string }[] = [
@@ -67,14 +66,10 @@ function MockPaymentForm() {
   };
 
   useEffect(() => {
-    if (!orderId) {
-      setLoading(false);
-      setError("This payment link is invalid or expired.");
-      return;
-    }
+    if (!orderId) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount order load.
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-run when orderId changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- orderId is fixed per page visit; load is only used for retry.
   }, [orderId]);
 
   const handlePay = async () => {
@@ -255,7 +250,20 @@ function MockPaymentForm() {
 export default function MockPaymentPage() {
   return (
     <PaymentShell title="Complete your payment" subtitle="You're one step away — confirm below to finish checkout.">
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <div className="flex gap-4">
+              <Skeleton className="h-20 w-24 rounded-xl" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-5 w-3/4 rounded" />
+                <Skeleton className="h-6 w-28 rounded" />
+              </div>
+            </div>
+            <Skeleton className="mt-6 h-12 w-full rounded-xl" />
+          </div>
+        }
+      >
         <MockPaymentForm />
       </Suspense>
     </PaymentShell>
