@@ -23,6 +23,7 @@ import { PasswordInput } from "@/components/auth/PasswordInput";
 import { SubmitButton } from "@/components/auth/SubmitButton";
 import { useAuth } from "@/lib/auth-context";
 import { clearAuth, getMeApi, getStoredToken } from "@/lib/api";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 
 const loginSchema = z.object({
   email: z.string().min(1, "Email is required").email("Enter a valid email address"),
@@ -48,6 +49,13 @@ function LoginForm() {
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "", rememberMe: false },
   });
+
+  useEffect(() => {
+    const oauthError = searchParams.get("error");
+    if (oauthError) {
+      toast.error("Google sign-in failed. Please try again.");
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     let mounted = true;
@@ -184,6 +192,14 @@ function LoginForm() {
           Log in
         </SubmitButton>
       </form>
+
+      <div className="my-6 flex items-center gap-3">
+        <span className="h-px flex-1 bg-slate-200" />
+        <span className="text-xs font-medium uppercase tracking-wide text-slate-400">or</span>
+        <span className="h-px flex-1 bg-slate-200" />
+      </div>
+
+      <GoogleSignInButton next={searchParams.get("next")} />
 
       <p className="mt-6 text-center text-sm text-slate-500">
         Don&apos;t have an account?{" "}

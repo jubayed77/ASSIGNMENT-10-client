@@ -232,14 +232,19 @@ function BrowsePageContent() {
   const [error, setError] = useState<string | null>(null);
 
   // Sync filters to URL (shareable / back-button friendly)
+  const selectedCategoriesKey = selectedCategories.join(",");
+  const selectedConditionsKey = selectedConditions.join(",");
+  const minPrice = priceRange[0];
+  const maxPrice = priceRange[1];
+
   useEffect(() => {
     const params = new URLSearchParams();
     if (query.trim()) params.set("q", query.trim());
     if (sort !== "newest") params.set("sort", sort);
-    if (selectedCategories.length > 0) params.set("categories", selectedCategories.join(","));
-    if (selectedConditions.length > 0) params.set("conditions", selectedConditions.join(","));
-    if (priceRange[0] !== MIN_PRICE) params.set("minPrice", String(priceRange[0]));
-    if (priceRange[1] !== MAX_PRICE) params.set("maxPrice", String(priceRange[1]));
+    if (selectedCategoriesKey) params.set("categories", selectedCategoriesKey);
+    if (selectedConditionsKey) params.set("conditions", selectedConditionsKey);
+    if (minPrice !== MIN_PRICE) params.set("minPrice", String(minPrice));
+    if (maxPrice !== MAX_PRICE) params.set("maxPrice", String(maxPrice));
     if (location !== "All locations") params.set("location", location);
 
     const next = params.toString();
@@ -247,7 +252,7 @@ function BrowsePageContent() {
     if (next !== current) {
       router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
     }
-  }, [query, sort, selectedCategories, selectedConditions, priceRange, location, pathname, router]);
+  }, [query, sort, selectedCategoriesKey, selectedConditionsKey, minPrice, maxPrice, location, pathname, router]);
 
   const hasActiveFilters =
     selectedCategories.length > 0 ||

@@ -56,16 +56,17 @@ export function CommunityStatsBar({
           </span>
         )}
 
+        {/* 3-4 overlapping user avatars */}
         {isLoading ? (
           <div className="ml-1 flex -space-x-2">
-            {Array.from({ length: 3 }).map((_, i) => (
+            {Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className="h-7 w-7 rounded-full ring-2 ring-background" />
             ))}
           </div>
         ) : (
           recentMembers.length > 0 && (
             <AvatarGroup className="ml-1 *:data-[slot=avatar]:size-7 *:data-[slot=avatar]:ring-background">
-              {recentMembers.slice(0, 3).map((member) => (
+              {recentMembers.slice(0, 4).map((member) => (
                 <Avatar key={member.id} size="sm" className="size-7">
                   <AvatarImage src={member.photoURL || undefined} alt={member.name} />
                   <AvatarFallback className="bg-teal-100 text-[10px] font-semibold text-[#0F766E]">

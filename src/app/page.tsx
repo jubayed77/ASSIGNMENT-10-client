@@ -1,5 +1,4 @@
 import { Hero } from "@/components/sections/hero";
-import { Community } from "@/components/sections/community";
 import { FeaturedListings } from "@/components/sections/featured-listings";
 import { Categories } from "@/components/sections/categories";
 import { CtaBand } from "@/components/sections/cta-band";
@@ -22,7 +21,6 @@ export default async function HomePage() {
   return (
     <main>
       <Hero listings={listings} stats={home?.stats ?? null} recentMembers={home?.recentMembers ?? []} />
-      <Community stats={home?.stats ?? null} listings={listings} />
       <FeaturedListings listings={listings.slice(0, 8)} />
       <Categories categories={categories} />
       <CtaBand />
