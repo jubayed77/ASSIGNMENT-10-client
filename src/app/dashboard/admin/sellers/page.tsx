@@ -17,7 +17,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Check, Clock, Undo2, X } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch } from "@/lib/action";
 import { useRequireRole } from "@/lib/guards";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";

@@ -2,7 +2,7 @@
 
 /**
  * User dashboard overview — real data only (no demo/mock data).
- * APIs (auth via apiFetch → Bearer token):
+ * APIs (via apiFetch):
  *   GET /analytics/user/me → { totalOrders, totalSpent, wishlistCount }
  *   GET /orders/me         → recent orders (listing populated)
  *   GET /payments/me       → recent payments
@@ -40,10 +40,11 @@ import {
   fetchMyOrders,
   fetchMyPayments,
   fetchUserAnalytics,
+  PAYMENT_METHOD_LABEL,
   type MyOrder,
   type MyPayment,
   type UserAnalytics,
-} from "@/lib/api";
+} from "@/lib/action";
 
 const BDT = (value: number) => `৳${Math.round(value).toLocaleString("en-BD")}`;
 
@@ -333,8 +334,9 @@ export default function UserDashboardOverview() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-[#0F172A]">{p.transactionId}</p>
+                        {/* Card-only payment history label (other methods removed from UI). */}
                         <p className="mt-1 text-xs text-slate-500">
-                          {p.method} · {formatDate(p.createdAt)}
+                          {PAYMENT_METHOD_LABEL} · {formatDate(p.createdAt)}
                         </p>
                       </div>
                       <div className="text-right">

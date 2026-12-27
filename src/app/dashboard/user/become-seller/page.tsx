@@ -3,7 +3,7 @@
 /** Become a Seller (role=user). GET /seller-applications/me, POST /seller-applications. */
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch } from "@/lib/action";
 import { useRequireRole } from "@/lib/guards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,6 +30,7 @@ export default function BecomeSellerPage() {
     }
   };
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount data load.
   useEffect(() => { void load(); }, []);
 
   const submit = async (e: React.FormEvent) => {

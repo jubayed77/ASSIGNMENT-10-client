@@ -8,6 +8,7 @@
 import { useMemo, useState } from "react";
 import { Star, MessageSquareText } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { safeImageSrc } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -126,7 +127,7 @@ export function ReviewList({ reviews, average, total, className }: Props) {
                   <li key={review.id} className="border-b border-slate-100 pb-4 last:border-b-0 last:pb-0">
                     <div className="flex items-start gap-3">
                       <Avatar className="h-10 w-10">
-                        <AvatarImage src={review.reviewerAvatar || ""} alt={review.reviewerName} />
+                        <AvatarImage src={safeImageSrc(review.reviewerAvatar, "") || undefined} alt={review.reviewerName} />
                         <AvatarFallback className="bg-slate-100 text-xs font-semibold text-slate-600">{initials}</AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">

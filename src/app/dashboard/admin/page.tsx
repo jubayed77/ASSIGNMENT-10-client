@@ -3,7 +3,7 @@
 /** Admin overview (role=admin). Data from GET /analytics/admin/overview. */
 import { useEffect, useState } from "react";
 import { Users, Store, Package, ShoppingBag, Wallet, FolderTree } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch } from "@/lib/action";
 import { useRequireRole } from "@/lib/guards";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -49,6 +49,7 @@ export default function AdminOverviewPage() {
     }
   };
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount data load.
   useEffect(() => { void load(); }, []);
 
   if (loading) return <p className="text-sm text-slate-500">Loading admin overview...</p>;

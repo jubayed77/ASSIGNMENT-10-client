@@ -12,7 +12,7 @@ import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowRight, Loader2, RefreshCcw, ShoppingBag, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { createCheckoutSession, fetchOrderById, type OrderDetail } from "@/lib/api";
+import { createCheckoutSession, fetchOrderById, type OrderDetail } from "@/lib/action";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PaymentShell } from "@/components/payment/payment-shell";

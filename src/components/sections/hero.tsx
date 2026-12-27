@@ -11,7 +11,7 @@ import { ArrowRight, ShieldCheck, BadgeCheck, PackageSearch } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { CommunityStatsBar } from "@/components/sections/community-stats-bar";
 import { Listing } from "@/lib/types";
-import type { CommunityMember, HomeStats } from "@/lib/api";
+import type { CommunityMember, HomeStats } from "@/lib/action";
 
 type HeroProps = {
   listings: Listing[];
@@ -169,6 +169,7 @@ function HeroTile({ listing, className }: { listing: Listing; className: string 
         alt={listing.title}
         fill
         unoptimized
+        loading="eager"
         sizes="(max-width: 1024px) 50vw, 25vw"
         className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
       />

@@ -2,27 +2,27 @@
 
 /**
  * Mock payment gateway (/payment/mock?sessionId=...&orderId=...&secret=...).
- * The server's checkout redirect lands here. It shows the order summary,
- * lets the buyer pick a payment method, then POSTs /payments/callback with the
- * `x-callback-secret` from the URL and forwards to /payment/success.
+ * The server's checkout redirect lands here. It shows the order summary and
+ * the Card payment option only (bKash/Nagad options removed from the UI), then
+ * POSTs /payments/callback with the `x-callback-secret` from the URL and
+ * forwards to /payment/success.
  */
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowLeft, CreditCard, Loader2, Lock, ShieldCheck, Smartphone, Wallet, XCircle, LucideIcon } from "lucide-react";
+import { ArrowLeft, CreditCard, Loader2, Lock, ShieldCheck, XCircle, LucideIcon } from "lucide-react";
 import { toast } from "sonner";
-import { confirmMockPayment, fetchOrderById, type OrderDetail, type PaymentMethodId } from "@/lib/api";
+import { confirmMockPayment, fetchOrderById, safeImageSrc, type OrderDetail, type PaymentMethodId } from "@/lib/action";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { PaymentShell } from "@/components/payment/payment-shell";
 import { PriceTag } from "@/components/listings/PriceTag";
 
+// Card is the only payment method shown in the UI; other wallet options were removed.
 const METHODS: { id: PaymentMethodId; name: string; hint: string; Icon: LucideIcon; tone: string }[] = [
-  { id: "bkash", name: "bKash", hint: "Mobile wallet", Icon: Smartphone, tone: "bg-rose-50 text-rose-600" },
-  { id: "nagad", name: "Nagad", hint: "Mobile wallet", Icon: Wallet, tone: "bg-amber-50 text-amber-700" },
   { id: "card", name: "Debit / Credit Card", hint: "Visa · Mastercard · Amex", Icon: CreditCard, tone: "bg-teal-50 text-[#0F766E]" },
 ];
 
@@ -41,7 +41,8 @@ function MockPaymentForm() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [unauthorized, setUnauthorized] = useState(false);
-  const [method, setMethod] = useState<PaymentMethodId>("bkash");
+  // Default/selected method is Card (removed bKash/Nagad selection state).
+  const [method, setMethod] = useState<PaymentMethodId>("card");
   const [paying, setPaying] = useState(false);
 
   const load = async () => {
@@ -129,17 +130,16 @@ function MockPaymentForm() {
         </div>
         <Separator className="my-6" />
         <Skeleton className="h-4 w-40 rounded" />
+        {/* Card-only selector skeleton (other payment method options removed). */}
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-xl" />
-          ))}
+          <Skeleton className="h-20 rounded-xl" />
         </div>
         <Skeleton className="mt-6 h-12 w-full rounded-xl" />
       </div>
     );
   }
 
-  const image = order.listing?.images?.[0];
+  const image = safeImageSrc(order.listing?.images?.[0], "");
 
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
@@ -166,10 +166,10 @@ function MockPaymentForm() {
           </div>
         </div>
 
-        {/* Payment method */}
+        {/* Payment method — Card-only selector; other payment method options removed. */}
         <p className="mt-6 flex items-center gap-2 text-sm font-medium text-[#0F172A]">
           <ShieldCheck className="h-4 w-4 text-[#0F766E]" />
-          Choose payment method
+          Payment method
         </p>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Payment method">
           {METHODS.map((m) => {

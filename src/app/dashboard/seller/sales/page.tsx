@@ -3,7 +3,7 @@
 /** Seller sales (approved seller). Data from GET /orders/seller/me. */
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch } from "@/lib/action";
 import { useRequireApprovedSeller } from "@/lib/guards";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -19,6 +19,7 @@ export default function SellerSalesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const load = async () => { setLoading(true); setError(null); try { const res = await apiFetch<{data: Row[]}>("/orders/seller/me"); setItems(Array.isArray(res.data)?res.data:[]);} catch(e){ setError(e instanceof Error?e.message:"Failed to load sales"); } finally { setLoading(false);} };
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount data load.
   useEffect(() => { void load(); }, []);
   const ship = async (id: string) => { try { await apiFetch(`/orders/${id}/ship`, {method:"PATCH"}); toast.success("Order marked as shipped"); await load(); } catch(e){ toast.error(e instanceof Error?e.message:"Failed"); } };
   if (loading) return <p className="text-sm text-slate-500">Loading sales...</p>;

@@ -2,7 +2,7 @@
 
 /** Seller purchases (approved seller). Uses GET /orders/me (same as buyer flow). */
 import { useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch } from "@/lib/action";
 import { useRequireApprovedSeller } from "@/lib/guards";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -17,6 +17,7 @@ export default function SellerPurchasesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const load = async () => { setLoading(true); setError(null); try { const res = await apiFetch<{data: Row[]}>("/orders/me"); setItems(Array.isArray(res.data)?res.data:[]);} catch(e){ setError(e instanceof Error?e.message:"Failed to load purchases"); } finally { setLoading(false);} };
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount data load.
   useEffect(() => { void load(); }, []);
   if (loading) return <p className="text-sm text-slate-500">Loading...</p>;
   if (error) return <ErrorState message={error} onRetry={() => void load()} />;

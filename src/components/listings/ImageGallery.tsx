@@ -7,6 +7,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { PLACEHOLDER_IMAGE, safeImageSrc } from "@/lib/action";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Heart, ImageOff } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,8 +25,7 @@ type Props = {
   onToggleWishlist: () => void;
 };
 
-const FALLBACK =
-  "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1200";
+const FALLBACK = PLACEHOLDER_IMAGE;
 
 export function ImageGallery({
   images,
@@ -37,7 +37,13 @@ export function ImageGallery({
   wishlistLoading,
   onToggleWishlist,
 }: Props) {
-  const safeImages = useMemo(() => (images.length > 0 ? images : [FALLBACK]), [images]);
+  // Sanitize every URL (blocks base64 data: URIs / invalid values) before rendering.
+  const safeImages = useMemo(() => {
+    const cleaned = (Array.isArray(images) ? images : [])
+      .map((img) => safeImageSrc(img, ""))
+      .filter(Boolean);
+    return cleaned.length > 0 ? cleaned : [FALLBACK];
+  }, [images]);
   const [index, setIndex] = useState(0);
   const [broken, setBroken] = useState<Record<number, boolean>>({});
   const touchStartX = useRef<number | null>(null);

@@ -1,9 +1,8 @@
 "use client";
 
-/** User wishlist (role=user). Data from GET /users/me/wishlist. */
+/** User wishlist (role=user) — compact marketplace-style grid. Data from GET /users/me/wishlist (Bearer JWT) via action. */
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { apiFetch, normalizeListing } from "@/lib/api";
+import { getMyWishlistListingsAction } from "@/lib/action";
 import { useRequireRole } from "@/lib/guards";
 import { Listing } from "@/lib/types";
 import { ListingCard } from "@/components/listing-card";
@@ -20,8 +19,7 @@ export default function WishlistPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch<{ data: any[] }>("/users/me/wishlist");
-      const list = Array.isArray(res.data) ? res.data.map((x) => normalizeListing(x)) : [];
+      const list = await getMyWishlistListingsAction();
       setItems(list);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load wishlist");
@@ -30,6 +28,7 @@ export default function WishlistPage() {
     }
   };
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount data load.
   useEffect(() => { void load(); }, []);
 
   if (loading) return <p className="text-sm text-slate-500">Loading wishlist...</p>;
@@ -41,8 +40,9 @@ export default function WishlistPage() {
       {items.length === 0 ? (
         <EmptyState title="Your wishlist is empty" description="Save listings you like and they will appear here." />
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((l) => <ListingCard key={l.id} listing={l} />)}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          {/* Every item here is already saved — show the filled red heart on all wishlist cards. */}
+          {items.map((l) => <ListingCard key={l.id} listing={l} compact initialWishlisted />)}
         </div>
       )}
     </div>

@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BadgeCheck, Save, RotateCcw, LoaderCircle, Mail, ShieldCheck, Store, UserRound } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, safeImageSrc } from "@/lib/action";
 import { useAuth } from "@/lib/auth-context";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -50,11 +50,25 @@ export function ProfileForm({ showBusiness = false, title = "Profile Settings", 
     setLoading(true);
     setLoadError(null);
     try {
+      // Authenticated Express route (Bearer JWT): returns the fresh DB user.
       const res = await apiFetch<{ data: Me }>("/users/me");
-      const data = res.data ?? EMPTY;
-      setForm(data);
-      setInitial(data);
+      if (res.data) {
+        setForm(res.data);
+        setInitial(res.data);
+      }
     } catch (e) {
+      // Fallback to auth context values so the form still renders.
+      const fallback: Me = {
+        name: user?.name,
+        email: user?.email,
+        profileImage: user?.profileImage,
+        phone: user?.phone,
+        address: user?.address,
+        businessName: user?.businessName,
+        businessDescription: user?.businessDescription,
+      };
+      setForm(fallback);
+      setInitial(fallback);
       setLoadError(e instanceof Error ? e.message : "Failed to load profile");
     } finally {
       setLoading(false);
@@ -89,9 +103,12 @@ export function ProfileForm({ showBusiness = false, title = "Profile Settings", 
         body.businessName = (form.businessName ?? "").trim();
         body.businessDescription = (form.businessDescription ?? "").trim();
       }
-      await apiFetch("/users/me", { method: "PATCH", body: JSON.stringify(body) });
+      // Authenticated Express route (Bearer JWT): updates the current user only.
+      const res = await apiFetch<{ data: Me }>("/users/me", { method: "PATCH", body: JSON.stringify(body) });
+      const next = res.data ?? form;
+      setForm(next);
+      setInitial(next);
       await refreshUser();
-      setInitial(form);
       toast.success("Profile updated");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to update profile");
@@ -171,7 +188,7 @@ export function ProfileForm({ showBusiness = false, title = "Profile Settings", 
         {/* Summary */}
         <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
           <Avatar className="h-16 w-16 border-2 border-white shadow-sm">
-            <AvatarImage src={form.profileImage || user?.profileImage || ""} alt={form.name || "Profile"} />
+            <AvatarImage src={safeImageSrc(form.profileImage || user?.profileImage, "") || undefined} alt={form.name || "Profile"} />
             <AvatarFallback className="bg-teal-50 text-base font-semibold text-[#0F766E]">{initials}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">

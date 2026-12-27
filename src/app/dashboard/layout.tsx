@@ -1,5 +1,7 @@
 "use client";
 
+/** Dashboard shell — Express JWT session from useAuth() + role-aware navigation; avatars sanitized with safeImageSrc. */
+
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -36,6 +38,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
+import { safeImageSrc } from "@/lib/action";
 
 type NavItem = { label: string; href: string; icon: React.ComponentType<{ className?: string }> };
 
@@ -180,7 +183,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="border-t border-slate-100 p-3">
           <div className={cn("flex items-center gap-3 rounded-xl px-2 py-2", collapsed && "justify-center")}>
             <Avatar className="h-9 w-9 border border-slate-200">
-              <AvatarImage src={user.profileImage || ""} alt={user.name} />
+              <AvatarImage src={safeImageSrc(user.profileImage, "") || undefined} alt={user.name} />
               <AvatarFallback className="bg-teal-50 text-[#0F766E]">{initials}</AvatarFallback>
             </Avatar>
             {!collapsed && (
@@ -219,7 +222,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <div className="border-t border-slate-100 p-4">
                     <div className="flex items-center gap-3">
                       <Avatar className="h-9 w-9">
-                        <AvatarImage src={user.profileImage || ""} alt={user.name} />
+                        <AvatarImage src={safeImageSrc(user.profileImage, "") || undefined} alt={user.name} />
                         <AvatarFallback>{initials}</AvatarFallback>
                       </Avatar>
                       <div className="min-w-0">
@@ -256,7 +259,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 aria-label="Open profile menu"
               >
                 <Avatar className="h-9 w-9 border border-slate-200 ring-2 ring-transparent transition hover:ring-[#0F766E]/25">
-                  <AvatarImage src={user.profileImage || ""} alt={user.name} />
+                  <AvatarImage src={safeImageSrc(user.profileImage, "") || undefined} alt={user.name} />
                   <AvatarFallback className="bg-teal-50 text-[#0F766E]">{initials}</AvatarFallback>
                 </Avatar>
               </DropdownMenuTrigger>

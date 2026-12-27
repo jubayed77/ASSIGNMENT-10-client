@@ -1,26 +1,40 @@
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 import { Hero } from "@/components/sections/hero";
 import { FeaturedListings } from "@/components/sections/featured-listings";
 import { Categories } from "@/components/sections/categories";
 import { CtaBand } from "@/components/sections/cta-band";
-import { fetchCategories, fetchHomeSummary } from "@/lib/api";
+import { getHomePageDataAction } from "@/lib/action";
 
 /**
- * Home page — all dynamic data (hero stats, featured listings, categories)
- * is fetched from the backend API. No hardcoded products/stats.
+ * Home page (Server Component).
+ * Data flow: UI -> Server Action -> Backend API -> MongoDB.
  */
 export default async function HomePage() {
-  const [homeResult, categoriesResult] = await Promise.allSettled([
-    fetchHomeSummary(),
-    fetchCategories(),
-  ]);
-
-  const home = homeResult.status === "fulfilled" ? homeResult.value : null;
-  const categories = categoriesResult.status === "fulfilled" ? categoriesResult.value : [];
+  const { home, categories, community } = await getHomePageDataAction();
   const listings = home?.featuredListings ?? [];
+
+  // Prefer dedicated community stats endpoint; fall back to home summary stats.
+  const heroStats = community
+    ? {
+        totalListings: community.liveListings,
+        totalSellers: community.verifiedSellers,
+        totalAdmins: community.totalAdmins,
+        totalUsers: community.totalUsers,
+        totalCommunity: community.totalCommunityMembers,
+        totalOrders: home?.stats?.totalOrders ?? 0,
+        members: home?.stats?.members ?? community.totalCommunityMembers,
+        averageRating: home?.stats?.averageRating ?? 0,
+        totalReviews: home?.stats?.totalReviews ?? 0,
+      }
+    : home?.stats ?? null;
+
+  const recentMembers = community?.recentAvatars ?? home?.recentMembers ?? [];
 
   return (
     <main>
-      <Hero listings={listings} stats={home?.stats ?? null} recentMembers={home?.recentMembers ?? []} />
+      <Hero listings={listings} stats={heroStats} recentMembers={recentMembers} />
       <FeaturedListings listings={listings.slice(0, 8)} />
       <Categories categories={categories} />
       <CtaBand />

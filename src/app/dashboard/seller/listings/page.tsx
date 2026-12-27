@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch } from "@/lib/action";
 import { useRequireApprovedSeller } from "@/lib/guards";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -20,6 +20,7 @@ export default function SellerListingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const load = async () => { setLoading(true); setError(null); try { const res = await apiFetch<{data: Row[]}>("/listings/seller/me"); setItems(Array.isArray(res.data)?res.data:[]);} catch(e){ setError(e instanceof Error?e.message:"Failed to load listings"); } finally { setLoading(false);} };
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount data load.
   useEffect(() => { void load(); }, []);
   const del = async (id: string) => { if(!confirm("Delete this listing?")) return; try { await apiFetch(`/listings/${id}`, {method:"DELETE"}); toast.success("Listing removed"); await load(); } catch(e){ toast.error(e instanceof Error?e.message:"Delete failed"); } };
   if (loading) return <p className="text-sm text-slate-500">Loading listings...</p>;

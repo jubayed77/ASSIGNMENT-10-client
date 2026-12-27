@@ -6,6 +6,7 @@
 "use client";
 
 import Link from "next/link";
+import { safeImageSrc } from "@/lib/action";
 import { BadgeCheck, Calendar, Star, Store, ExternalLink } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -81,7 +82,7 @@ export function SellerCard({ seller, ratingAverage = 0, ratingCount = 0, classNa
       <CardContent className="space-y-4">
         <div className="flex items-start gap-4">
           <Avatar className="h-14 w-14 ring-2 ring-teal-50">
-            <AvatarImage src={seller.avatarUrl || ""} alt={displayName} />
+            <AvatarImage src={safeImageSrc(seller.avatarUrl, "") || undefined} alt={displayName} />
             <AvatarFallback className="bg-teal-50 font-semibold text-[#0F766E]">{initials}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">

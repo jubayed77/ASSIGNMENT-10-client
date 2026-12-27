@@ -1,3 +1,5 @@
+/** Root layout — mounts AuthProvider (Express JWT), SiteChrome, and Toaster. */
+
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Inter } from "next/font/google";
 import { Toaster } from "sonner";
@@ -29,7 +31,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${jakarta.variable} ${inter.variable} h-full antialiased`}>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${jakarta.variable} ${inter.variable} h-full antialiased`}>
       <body suppressHydrationWarning className="min-h-full bg-[#F8FAFC] font-[family-name:var(--font-inter)] text-slate-900">
         <AuthProvider>
           <SiteChrome>{children}</SiteChrome>

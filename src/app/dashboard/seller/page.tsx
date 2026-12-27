@@ -3,7 +3,7 @@
 /** Seller overview (role=seller, sellerStatus=approved). Data from GET /analytics/seller/me. */
 import { useEffect, useState } from "react";
 import { Package, ShoppingBag, Wallet, Clock } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch } from "@/lib/action";
 import { useRequireApprovedSeller } from "@/lib/guards";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -37,6 +37,7 @@ export default function SellerOverviewPage() {
     }
   };
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount data load.
   useEffect(() => { void load(); }, []);
 
   if (isLoading || loading) return <p className="text-sm text-slate-500">Loading seller dashboard...</p>;

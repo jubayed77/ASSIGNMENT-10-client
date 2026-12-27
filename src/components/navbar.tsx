@@ -1,5 +1,7 @@
 "use client";
 
+/** Navbar — public navigation + auth-aware account menu (Express JWT session via useAuth). */
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -28,6 +30,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
+import { safeImageSrc } from "@/lib/api";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
@@ -119,7 +122,7 @@ export function Navbar() {
             <DropdownMenu>
               <DropdownMenuTrigger className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]">
                 <Avatar className="h-9 w-9 ring-2 ring-transparent transition hover:ring-[#0F766E]/25">
-                  <AvatarImage src={user.profileImage || ""} alt={user.name} />
+                  <AvatarImage src={safeImageSrc(user.profileImage, "") || undefined} alt={user.name} />
                   <AvatarFallback className="bg-teal-50 text-[#0F766E]">
                     {user.name.slice(0, 2).toUpperCase()}
                   </AvatarFallback>

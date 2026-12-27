@@ -2,7 +2,7 @@
 /** Admin manage users. GET /users/admin/all, PATCH ban/promote. */
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch } from "@/lib/action";
 import { useRequireRole } from "@/lib/guards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +15,7 @@ export default function AdminUsersPage() {
   const [items, setItems] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const load = async () => { setLoading(true); try { const res = await apiFetch<{data: Row[]}>("/users/admin/all"); setItems(Array.isArray(res.data)?res.data:[]);} finally { setLoading(false);} };
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount data load.
   useEffect(()=>{void load();},[]);
   const ban = async (id:string, banned:boolean) => { try { await apiFetch(`/users/admin/${id}/ban`, {method:"PATCH", body: JSON.stringify({banned})}); toast.success(banned?"User banned":"User unbanned"); await load(); } catch(e){ toast.error(e instanceof Error?e.message:"Failed"); } };
   if (loading) return <p className="text-sm text-slate-500">Loading users...</p>;

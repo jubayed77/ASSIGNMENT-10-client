@@ -2,14 +2,17 @@
 
 import { Users, PackageSearch, Star } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@/components/ui/avatar";
+import { safeImageSrc } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { CommunityMember, HomeStats } from "@/lib/api";
+import type { CommunityMember, HomeStats } from "@/lib/action";
 
 export type CommunityStatsBarProps = {
-  /** Stats from the API. When null, skeleton loading states are shown. */
+  /** Stats from the backend API. When null, graceful fallback values are shown. */
   stats: HomeStats | null;
-  /** 2-3 recent members for the overlapping avatar stack. */
+  /** 3-4 recent members for the overlapping avatar stack. */
   recentMembers?: CommunityMember[];
+  /** Show skeleton loading state. */
+  loading?: boolean;
   /** Optional className for the outer wrapper. */
   className?: string;
 };
@@ -30,15 +33,16 @@ function getInitials(name: string) {
 export function CommunityStatsBar({
   stats,
   recentMembers = [],
+  loading = false,
   className,
 }: CommunityStatsBarProps) {
-  // Total registered accounts = users + sellers + admins.
+  // Total registered accounts = Users + Sellers + Admins.
   const totalCommunity = stats?.totalCommunity ?? stats?.totalUsers ?? stats?.members ?? 0;
   const sellers = stats?.totalSellers ?? 0;
   const totalListings = stats?.totalListings ?? 0;
   const averageRating = stats?.averageRating ?? 0;
   const totalReviews = stats?.totalReviews ?? 0;
-  const isLoading = stats === null;
+  const isLoading = loading;
 
   return (
     <div className={className ?? "flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-600"}>
@@ -68,7 +72,7 @@ export function CommunityStatsBar({
             <AvatarGroup className="ml-1 *:data-[slot=avatar]:size-7 *:data-[slot=avatar]:ring-background">
               {recentMembers.slice(0, 4).map((member) => (
                 <Avatar key={member.id} size="sm" className="size-7">
-                  <AvatarImage src={member.photoURL || undefined} alt={member.name} />
+                  <AvatarImage src={safeImageSrc(member.photoURL, "") || undefined} alt={member.name} />
                   <AvatarFallback className="bg-teal-100 text-[10px] font-semibold text-[#0F766E]">
                     {getInitials(member.name)}
                   </AvatarFallback>
@@ -112,11 +116,9 @@ export function CommunityStatsBar({
       {isLoading ? (
         <Skeleton className="h-4 w-28" />
       ) : (
-        sellers > 0 && (
-          <span className="font-medium text-slate-700">
-            {sellers.toLocaleString("en-BD")} verified sellers
-          </span>
-        )
+        <span className="font-medium text-slate-700">
+          {sellers.toLocaleString("en-BD")} verified sellers
+        </span>
       )}
     </div>
   );

@@ -2,7 +2,7 @@
 /** Admin manage categories. CRUD via /categories. */
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch } from "@/lib/action";
 import { useRequireRole } from "@/lib/guards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,7 @@ export default function AdminCategoriesPage() {
   const [items, setItems] = useState<Row[]>([]);
   const [name, setName] = useState("");
   const load = async () => { const res = await apiFetch<{data: Row[]}>("/categories"); setItems(Array.isArray(res.data)?res.data:[]); };
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount data load.
   useEffect(()=>{void load().catch(()=>{});},[]);
   const create = async () => { if(!name.trim()) return; try { await apiFetch("/categories", {method:"POST", body: JSON.stringify({name, description:"", image:"", isActive:true})}); setName(""); toast.success("Category created"); await load(); } catch(e){ toast.error(e instanceof Error?e.message:"Failed"); } };
   const remove = async (id:string) => { try { await apiFetch(`/categories/${id}`, {method:"DELETE"}); toast.success("Category deleted"); await load(); } catch(e){ toast.error(e instanceof Error?e.message:"Delete failed"); } };

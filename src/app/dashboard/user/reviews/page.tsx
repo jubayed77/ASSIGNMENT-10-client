@@ -2,7 +2,7 @@
 
 /** User reviews (role=user). Data from GET /reviews/me. */
 import { useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch } from "@/lib/action";
 import { useRequireRole } from "@/lib/guards";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -29,6 +29,7 @@ export default function UserReviewsPage() {
     }
   };
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount data load.
   useEffect(() => { void load(); }, []);
 
   if (loading) return <p className="text-sm text-slate-500">Loading reviews...</p>;

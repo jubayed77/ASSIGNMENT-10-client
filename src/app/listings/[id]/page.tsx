@@ -30,7 +30,8 @@ import {
   fetchSellerReviews,
   fetchWishlist,
   removeFromWishlist,
-} from "@/lib/api";
+  safeImageSrc,
+} from "@/lib/action";
 import type { ListingDetail, Review } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -225,11 +226,11 @@ export default function ListingDetailsPage() {
     void load();
   }, [load]);
 
-  // Wishlist state (only when logged in).
+  // Wishlist state (only when logged in). Uses GET /users/me/wishlist (Bearer JWT).
   useEffect(() => {
     let mounted = true;
     (async () => {
-      if (!isAuthenticated || !id) {
+      if (!isAuthenticated || !id || !user?.id) {
         if (mounted) setIsWishlisted(false);
         return;
       }
@@ -240,10 +241,8 @@ export default function ListingDetailsPage() {
         // Non-critical; leave as false.
       }
     })();
-    return () => {
-      mounted = false;
-    };
-  }, [isAuthenticated, id]);
+    return () => { mounted = false; };
+  }, [isAuthenticated, id, user?.id]);
 
   const isOwner = Boolean(user && listing && (user.id === listing.sellerId || user.id === listing.seller?.id));
   const isAdmin = user?.role === "admin";
@@ -251,7 +250,7 @@ export default function ListingDetailsPage() {
 
   const handleToggleWishlist = async () => {
     if (!listing) return;
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !user?.id) {
       toast.error("Please log in to save items");
       router.push(`/login?next=${encodeURIComponent(`/listings/${listing.id}`)}`);
       return;
@@ -261,16 +260,12 @@ export default function ListingDetailsPage() {
     setIsWishlisted(next);
     setWishlistLoading(true);
     try {
-      if (next) {
-        await addToWishlist(listing.id);
-        toast.success("Saved to wishlist");
-      } else {
-        await removeFromWishlist(listing.id);
-        toast.success("Removed from wishlist");
-      }
-    } catch (err) {
-      setIsWishlisted(!next); // revert
-      toast.error(err instanceof Error ? err.message : "Could not update wishlist");
+      if (next) await addToWishlist(listing.id);
+      else await removeFromWishlist(listing.id);
+      toast.success(next ? "Saved to wishlist" : "Removed from wishlist");
+    } catch (e) {
+      setIsWishlisted(!next);
+      toast.error(e instanceof Error ? e.message : "Could not update wishlist");
     } finally {
       setWishlistLoading(false);
     }
@@ -312,7 +307,7 @@ export default function ListingDetailsPage() {
         memberSince: listing.seller.memberSince,
       };
     }
-    if (listing?.sellerId) return { id: listing.sellerId, name: "Seller" };
+    if (listing?.sellerId) return { id: listing.sellerId, name: "Unknown seller" };
     return null;
   }, [listing, sellerProfile]);
 
@@ -527,7 +522,7 @@ export default function ListingDetailsPage() {
               <CardContent className="p-4 sm:p-5">
                 <div className="flex items-center gap-3">
                   <Avatar className="h-11 w-11 ring-1 ring-slate-100">
-                    <AvatarImage src={sellerCardData?.avatarUrl || ""} alt={sellerCardData?.businessName || sellerCardData?.name || "Seller"} />
+                    <AvatarImage src={safeImageSrc(sellerCardData?.avatarUrl, "") || undefined} alt={sellerCardData?.businessName || sellerCardData?.name || "Unknown seller"} />
                     <AvatarFallback className="bg-teal-50 text-sm font-semibold text-[#0F766E]">
                       {(sellerCardData?.businessName || sellerCardData?.name || "S")
                         .split(" ")
@@ -541,7 +536,7 @@ export default function ListingDetailsPage() {
                     <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Sold by</p>
                     <div className="mt-1 flex items-center gap-2">
                       <p className="truncate font-heading text-base font-semibold text-[#0F172A]">
-                        {sellerCardData?.businessName || sellerCardData?.name || "Seller"}
+                        {sellerCardData?.businessName || sellerCardData?.name || "Unknown seller"}
                       </p>
                       {sellerCardData?.verified && (
                         <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-label="Verified seller" />
@@ -610,7 +605,7 @@ export default function ListingDetailsPage() {
           id: listing.id,
           title: listing.title,
           price: listing.price,
-          imageUrl: listing.images[0] || "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=600",
+          imageUrl: safeImageSrc(listing.images[0]),
         }}
       />
     </main>

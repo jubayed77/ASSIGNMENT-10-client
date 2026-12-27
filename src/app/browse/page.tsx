@@ -1,5 +1,7 @@
 "use client";
 
+/** Browse page — public listings search/filter via GET /listings (public routes). */
+
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, Search, MapPin, X } from "lucide-react";
@@ -22,7 +24,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { ListingCard, ListingCardSkeleton } from "@/components/listing-card";
-import { fetchCategories, fetchListings } from "@/lib/api";
+import { getListingsPageDataAction } from "@/lib/action";
 import { Category, Condition, Listing } from "@/lib/types";
 
 const CONDITIONS: Condition[] = ["New", "Like New", "Used", "Refurbished"];
@@ -287,23 +289,22 @@ function BrowsePageContent() {
       setLoading(true);
       setError(null);
       try {
-        const [listingsRes, categoriesRes] = await Promise.allSettled([
-          fetchListings({ limit: 50, sort }),
-          fetchCategories(),
-        ]);
+        const result = await getListingsPageDataAction({ sort, limit: 50 });
         if (cancelled) return;
-        if (listingsRes.status === "fulfilled") setListings(listingsRes.value.items);
-        else {
+        setListings(result.items);
+        setCategories(result.categories);
+        setError(result.error);
+      } catch {
+        if (!cancelled) {
           setListings([]);
+          setCategories([]);
           setError("Couldn't load listings from the server.");
         }
-        if (categoriesRes.status === "fulfilled") setCategories(categoriesRes.value);
-        else setCategories([]);
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
-    load();
+    void load();
     return () => {
       cancelled = true;
     };

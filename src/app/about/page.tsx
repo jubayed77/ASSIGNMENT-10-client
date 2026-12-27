@@ -1,3 +1,8 @@
+/** About page — public marketing content + GET /analytics/public stats. */
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -15,7 +20,7 @@ import {
   Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { fetchPublicStats } from "@/lib/api";
+import { getPublicStatsAction } from "@/lib/action";
 
 export const metadata: Metadata = {
   title: "About Us — Bechedaw.com",
@@ -69,12 +74,7 @@ function formatStat(value: number) {
 }
 
 export default async function AboutPage() {
-  let stats: Awaited<ReturnType<typeof fetchPublicStats>> | null = null;
-  try {
-    stats = await fetchPublicStats();
-  } catch {
-    stats = null; // stats band is optional — never fail the page for it
-  }
+  const stats = await getPublicStatsAction();
 
   return (
     <main className="bg-[#F8FAFC]">

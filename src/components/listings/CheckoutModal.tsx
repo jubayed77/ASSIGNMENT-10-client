@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { createCheckoutSession, createOrder } from "@/lib/api";
+import { createCheckoutSession, createOrder, safeImageSrc } from "@/lib/action";
 import { PriceTag } from "./PriceTag";
 
 export type CheckoutListingSummary = {
@@ -61,11 +61,16 @@ export function CheckoutModal({ open, onOpenChange, listing }: Props) {
         shippingAddress: trimmed,
       });
 
-      if (!order.id) {
-        throw new Error("Order was created but no order ID was returned.");
+      if (!order.success) {
+        if (order.error.toLowerCase().includes("log in")) {
+          toast.error(order.error);
+          window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+          return;
+        }
+        throw new Error(order.error);
       }
 
-      const checkout = await createCheckoutSession(order.id);
+      const checkout = await createCheckoutSession(order.data.id);
       if (!checkout.checkoutUrl) {
         throw new Error("Checkout URL was not returned. Please try again from your orders page.");
       }
@@ -103,7 +108,7 @@ export function CheckoutModal({ open, onOpenChange, listing }: Props) {
           <div className="flex gap-4 rounded-[12px] border border-slate-200 bg-slate-50/60 p-3">
             <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-[10px] bg-slate-100">
               <Image
-                src={listing.imageUrl}
+                src={safeImageSrc(listing.imageUrl)}
                 alt={listing.title}
                 fill
                 sizes="96px"

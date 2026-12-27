@@ -30,9 +30,11 @@ import {
   createCheckoutSession,
   fetchMyPayments,
   fetchOrderById,
+  PAYMENT_METHOD_LABEL,
+  safeImageSrc,
   type MyPayment,
   type OrderDetail,
-} from "@/lib/api";
+} from "@/lib/action";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -177,7 +179,7 @@ function SuccessContent() {
 
   const paid = order.paymentStatus === "paid";
   const current = stepIndex(order.status);
-  const image = order.listing?.images?.[0];
+  const image = safeImageSrc(order.listing?.images?.[0], "");
 
   /* ---------------- Not actually paid → honest state + retry ---------------- */
   if (!paid) {
@@ -349,9 +351,8 @@ function SuccessContent() {
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-slate-500">Payment</dt>
-                <dd className="capitalize text-slate-700">
-                  {payment?.method?.replace("_", " ") || "mock gateway"}
-                </dd>
+                {/* Card-only UI: always show Card instead of legacy gateway method labels. */}
+                <dd className="capitalize text-slate-700">{PAYMENT_METHOD_LABEL}</dd>
               </div>
               {payment?.transactionId && payment.transactionId !== "—" && (
                 <div className="flex justify-between gap-3">

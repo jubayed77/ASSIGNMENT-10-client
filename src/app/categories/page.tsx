@@ -1,3 +1,8 @@
+/** Categories page — public category grid via GET /categories (public routes). */
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -19,7 +24,8 @@ import {
   LayoutGrid,
   LucideIcon,
 } from "lucide-react";
-import { fetchPublicCategories, type PublicCategory } from "@/lib/api";
+import type { PublicCategory } from "@/lib/action";
+import { getPublicCategoriesAction } from "@/lib/action";
 
 export const metadata: Metadata = {
   title: "Categories — Bechedaw.com",
@@ -81,13 +87,8 @@ function CategoryCard({ cat }: { cat: PublicCategory }) {
 }
 
 export default async function CategoriesPage() {
-  let categories: PublicCategory[] = [];
-  let loadError = false;
-  try {
-    categories = await fetchPublicCategories();
-  } catch {
-    loadError = true;
-  }
+  const { items: categories, error } = await getPublicCategoriesAction();
+  const loadError = Boolean(error);
 
   return (
     <main className="bg-[#F8FAFC]">

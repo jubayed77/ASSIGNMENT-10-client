@@ -16,18 +16,15 @@ import { toast } from "sonner";
 import { ArrowLeft, Mail, Lock, User, Image as ImageIcon, Tag, Info } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { RoleSelector, type RegisterRole } from "@/components/auth/RoleSelector";
 import { SubmitButton } from "@/components/auth/SubmitButton";
-import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
-import { useAuth } from "@/lib/auth-context";
-import type { ApiError } from "@/lib/api";
+import { getDashboardPathForUser, useAuth } from "@/lib/auth-context";
+import { safeImageSrc } from "@/lib/api";
 
 const registerSchema = z
   .object({
@@ -82,7 +79,7 @@ function FieldError({ message, id }: { message?: string; id: string }) {
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register: registerUser, getDashboardPath } = useAuth();
+  const { register: registerAccount } = useAuth();
   const [previewError, setPreviewError] = useState(false);
 
   const {
@@ -112,52 +109,31 @@ export default function RegisterPage() {
 
   const onSubmit = async (values: RegisterFormValues) => {
     try {
-      const user = await registerUser({
-        name: values.name.trim(),
-        email: values.email.trim(),
-        password: values.password,
-        profileImage: values.profileImage?.trim() || undefined,
-        role: values.role,
-      });
+      // Express JWT registration: POST /auth/register → token + user persisted by AuthContext.
+      const created = await Promise.race([
+        registerAccount({
+          name: values.name.trim(),
+          email: values.email.trim(),
+          password: values.password,
+          profileImage: values.profileImage?.trim() || "",
+          role: values.role,
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("Register request timed out. Please try again.")), 15000)
+        ),
+      ]);
 
       toast.success("Account created! Welcome to Bechedaw.");
-      router.push(getDashboardPath(user));
+      router.push(getDashboardPathForUser(created));
       router.refresh();
     } catch (err) {
-      const status = (err as Error & { status?: number }).status;
-      const data = (err as Error & { data?: ApiError }).data;
       const message = err instanceof Error ? err.message : "Something went wrong. Please try again.";
-
-      if (status === 409) {
+      if (/already/i.test(message)) {
         toast.error("This email is already registered");
         setError("email", { type: "server", message: "This email is already registered" });
         return;
       }
-
-      if (status === 400) {
-        const details = data?.error?.details;
-        if (Array.isArray(details)) {
-          let mapped = false;
-          for (const detail of details) {
-            const field = detail?.field as keyof RegisterFormValues | undefined;
-            const msg = detail?.message as string | undefined;
-            if (
-              field &&
-              msg &&
-              ["name", "email", "password", "confirmPassword", "profileImage", "role"].includes(field)
-            ) {
-              setError(field, { type: "server", message: msg });
-              mapped = true;
-            }
-          }
-          if (mapped) {
-            toast.error("Please fix the highlighted fields.");
-            return;
-          }
-        }
-      }
-
-      toast.error(message || "Something went wrong. Please try again.");
+      toast.error(message);
     }
   };
 
@@ -314,7 +290,7 @@ export default function RegisterPage() {
                 />
               </div>
               <Avatar className="h-11 w-11 border border-slate-200">
-                {showPreview && <AvatarImage src={profileImage} alt="Profile preview" />}
+                {showPreview && <AvatarImage src={safeImageSrc(profileImage, "") || undefined} alt="Profile preview" />}
                 <AvatarFallback className="bg-slate-50 text-slate-400">
                   <User className="h-5 w-5" />
                 </AvatarFallback>
@@ -348,28 +324,6 @@ export default function RegisterPage() {
           <SubmitButton loading={isSubmitting} loadingText="Creating account...">
             Create account
           </SubmitButton>
-
-          <div className="relative py-1">
-            <Separator />
-            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 text-xs text-slate-500">
-              or continue with
-            </span>
-          </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full rounded-xl"
-            onClick={() => toast.info("Google login coming soon.")}
-          >
-            <svg viewBox="0 0 24 24" className="mr-2 h-4 w-4" aria-hidden="true">
-              <path
-                fill="#4285F4"
-                d="M21.805 10.023h-9.79v3.955h5.627c-.243 1.36-1.46 3.99-5.627 3.99-3.386 0-6.148-2.804-6.148-6.257s2.762-6.257 6.148-6.257c1.927 0 3.218.822 3.956 1.531l2.694-2.594C16.94 2.77 14.98 1.89 12.015 1.89 6.49 1.89 2.02 6.36 2.02 11.886c0 5.525 4.47 9.996 9.995 9.996 5.77 0 9.603-4.056 9.603-9.767 0-.656-.072-1.157-.158-1.656z"
-              />
-            </svg>
-            Continue with Google
-          </Button>
         </form>
 
         <div className="my-6 flex items-center gap-3">
@@ -377,8 +331,6 @@ export default function RegisterPage() {
           <span className="text-xs font-medium uppercase tracking-wide text-slate-400">or</span>
           <span className="h-px flex-1 bg-slate-200" />
         </div>
-
-        <GoogleSignInButton />
 
         <p className="mt-6 text-center text-sm text-slate-500">
           Already have an account?{" "}

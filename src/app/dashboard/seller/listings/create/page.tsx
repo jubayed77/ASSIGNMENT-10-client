@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { RefreshCcw } from "lucide-react";
-import { apiFetch, fetchCategories } from "@/lib/api";
+import { createListing, fetchCategories } from "@/lib/action";
 import { useRequireApprovedSeller } from "@/lib/guards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,7 +57,7 @@ export default function CreateListingPage() {
 
     setSaving(true);
     try {
-      await apiFetch("/listings", { method:"POST", body: JSON.stringify({ title: form.title.trim(), description: form.description.trim(), price: Number(form.price), categoryId: form.categoryId, condition: form.condition, location: form.location.trim(), images: form.imageUrl.trim() ? [form.imageUrl.trim()] : [] }) });
+      await createListing({ title: form.title.trim(), description: form.description.trim(), price: Number(form.price), categoryId: form.categoryId, condition: form.condition, location: form.location.trim(), images: form.imageUrl.trim() ? [form.imageUrl.trim()] : [] });
       toast.success("Listing submitted for admin review");
       router.push("/dashboard/seller/listings");
     } catch(e){ toast.error(e instanceof Error?e.message:"Failed to create listing"); }
