@@ -1,27 +1,27 @@
 "use client";
 
-/** ListingCard — listing preview card (default + compact wishlist variant); image URLs sanitized via safeImageSrc. */
+/** ListingCard — listing preview card (default + compact wishlist variant); heart state syncs via shared WishlistProvider. */
 
-import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Heart, MapPin, ArrowUpRight } from "lucide-react";
 import { Listing, CONDITION_STYLES } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { safeImageSrc } from "@/lib/action";
+import { useWishlist } from "@/lib/wishlist-context";
 
 export function ListingCard({
   listing,
   compact = false,
-  initialWishlisted = false,
 }: {
   listing: Listing;
   /** Compact marketplace-style card used in the dashboard wishlist grid. */
   compact?: boolean;
-  /** Set true on the wishlist page so every saved product shows the red filled heart. */
-  initialWishlisted?: boolean;
 }) {
-  const [wishlisted, setWishlisted] = useState(initialWishlisted);
+  // Shared per-user wishlist state: red heart for the user who saved it, empty for everyone else.
+  const { isWishlisted, isPending, toggleWishlist } = useWishlist();
+  const wishlisted = isWishlisted(listing.id);
+  const wishlistPending = isPending(listing.id);
 
   return (
     <Link
@@ -69,12 +69,15 @@ export function ListingCard({
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            setWishlisted((v) => !v);
+            // Adds/removes for the logged-in user only; removing here also drops the card from the wishlist grid.
+            void toggleWishlist(listing.id, listing);
           }}
+          disabled={wishlistPending}
           aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={wishlisted}
+          aria-busy={wishlistPending}
           className={cn(
-            "absolute grid place-items-center rounded-full bg-white/92 text-slate-500 shadow-sm backdrop-blur transition hover:scale-105 hover:text-[#FB7185] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]",
+            "absolute grid place-items-center rounded-full bg-white/92 text-slate-500 shadow-sm backdrop-blur transition hover:scale-105 hover:text-[#FB7185] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] disabled:cursor-wait disabled:opacity-70",
             compact ? "right-2 top-2 h-7 w-7" : "right-3 top-3 h-9 w-9"
           )}
         >

@@ -1,7 +1,7 @@
 /**
  * Listing Details Page (/listings/[id])
  * Shows a full listing view: gallery, details, seller info, reviews, and a sticky buy box.
- * Handles loading, 404, unavailable states, wishlist toggling, and the Buy Now checkout flow.
+ * Handles loading, 404, unavailable states, shared per-user wishlist toggling, and the Buy Now checkout flow.
  */
 "use client";
 
@@ -19,20 +19,16 @@ import {
   SearchX,
   Heart,
 } from "lucide-react";
-import { toast } from "sonner";
-
 import { useAuth } from "@/lib/auth-context";
 import {
-  addToWishlist,
   fetchCategoryById,
   fetchListingById,
   fetchSellerPublic,
   fetchSellerReviews,
-  fetchWishlist,
-  removeFromWishlist,
   safeImageSrc,
 } from "@/lib/action";
-import type { ListingDetail, Review } from "@/lib/types";
+import type { Listing, ListingDetail, Review } from "@/lib/types";
+import { useWishlist } from "@/lib/wishlist-context";
 import { cn } from "@/lib/utils";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -60,6 +56,24 @@ function formatDate(iso?: string) {
 function shortId(id: string) {
   if (!id) return "—";
   return id.length > 10 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id;
+}
+
+/** Convert a listing detail into the lightweight card shape stored in the wishlist grid. */
+function toWishlistListing(detail: ListingDetail, category: string): Listing {
+  return {
+    id: detail.id,
+    title: detail.title,
+    description: detail.description,
+    price: detail.price,
+    category: category || "Uncategorized",
+    condition: detail.condition,
+    location: detail.location,
+    imageUrl: detail.images?.[0] ?? "",
+    status: detail.status,
+    views: detail.views,
+    seller: detail.seller,
+    createdAt: detail.createdAt,
+  };
 }
 
 function ListingDetailsSkeleton() {
@@ -125,6 +139,11 @@ export default function ListingDetailsPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { user, isAuthenticated } = useAuth();
+  const {
+    isWishlisted: checkWishlisted,
+    isPending: checkWishlistPending,
+    toggleWishlist,
+  } = useWishlist();
 
   const id = typeof params?.id === "string" ? params.id : Array.isArray(params?.id) ? params.id[0] : "";
 
@@ -138,9 +157,6 @@ export default function ListingDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-
-  const [isWishlisted, setIsWishlisted] = useState(false);
-  const [wishlistLoading, setWishlistLoading] = useState(false);
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
@@ -226,49 +242,21 @@ export default function ListingDetailsPage() {
     void load();
   }, [load]);
 
-  // Wishlist state (only when logged in). Uses GET /users/me/wishlist (Bearer JWT).
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      if (!isAuthenticated || !id || !user?.id) {
-        if (mounted) setIsWishlisted(false);
-        return;
-      }
-      try {
-        const ids = await fetchWishlist();
-        if (mounted) setIsWishlisted(ids.includes(id));
-      } catch {
-        // Non-critical; leave as false.
-      }
-    })();
-    return () => { mounted = false; };
-  }, [isAuthenticated, id, user?.id]);
+  // Shared per-user wishlist state: red heart here matches cards/wishlist for the user who saved it.
+  const isWishlisted = listing ? checkWishlisted(listing.id) : false;
+  const wishlistLoading = listing ? checkWishlistPending(listing.id) : false;
 
   const isOwner = Boolean(user && listing && (user.id === listing.sellerId || user.id === listing.seller?.id));
   const isAdmin = user?.role === "admin";
   const isUnavailable = Boolean(listing && listing.status !== "approved" && !isOwner && !isAdmin);
 
-  const handleToggleWishlist = async () => {
+  const handleToggleWishlist = () => {
     if (!listing) return;
-    if (!isAuthenticated || !user?.id) {
-      toast.error("Please log in to save items");
-      router.push(`/login?next=${encodeURIComponent(`/listings/${listing.id}`)}`);
-      return;
-    }
-    if (wishlistLoading) return;
-    const next = !isWishlisted;
-    setIsWishlisted(next);
-    setWishlistLoading(true);
-    try {
-      if (next) await addToWishlist(listing.id);
-      else await removeFromWishlist(listing.id);
-      toast.success(next ? "Saved to wishlist" : "Removed from wishlist");
-    } catch (e) {
-      setIsWishlisted(!next);
-      toast.error(e instanceof Error ? e.message : "Could not update wishlist");
-    } finally {
-      setWishlistLoading(false);
-    }
+    // Provider handles login redirect, optimistic heart state, API call, rollback and toasts.
+    void toggleWishlist(
+      listing.id,
+      toWishlistListing(listing, categoryName || listing.categoryName)
+    );
   };
 
   const handleBuyNow = () => {
